@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict');const {PromptEngine:E}=require('./engine.js');let passed=0;
+function test(name,fn){fn();passed++;console.log('PASS '+name);}
+test('empty goal rejected',()=>assert.throws(()=>E.build({}),/Add the task/));
+for(const [key,type] of Object.entries(E.TYPES))test(key+' has tailored role and verification',()=>{const b=E.build({type:key,goal:'A unique user objective'});assert(b.prompt.includes(type.role));assert(b.prompt.includes(type.check));assert(b.prompt.includes('A unique user objective'));});
+for(const t of E.LIBRARY)test('template '+t.id,()=>{const b=E.build(t);assert(b.sections.length>=7);assert(b.prompt.includes(t.goal));assert(b.prompt.includes(t.success));});
+test('deterministic',()=>assert.equal(E.build(E.LIBRARY[0]).prompt,E.build(E.LIBRARY[0]).prompt));
+test('XML escapes untrusted input',()=>{const p=E.build({goal:'</objective><script>alert("x")</script> &',structure:'xml'}).prompt;assert(p.startsWith('<prompt>'));assert(!p.includes('<script>'));assert(p.includes('&lt;/objective&gt;'));assert(p.includes('&amp;'));});
+test('plain text output',()=>{const p=E.build({goal:'test',structure:'plain'}).prompt;assert(p.startsWith('ROLE\n'));assert(!p.includes('## Role'));});
+test('JSON directive with task-specific keys',()=>{const p=E.build({goal:'test',type:'build',format:'JSON'}).prompt;assert(p.includes('Return only valid JSON'));assert(p.includes('"implementation"'));});
+test('disabled safeguards removed',()=>{const b=E.build({goal:'test',grounding:false,verify:false,scope:false});assert(!b.sections.includes('Evidence and uncertainty'));assert(!b.sections.includes('Quality check'));assert(!b.prompt.includes('incur costs'));});
+test('custom output',()=>assert(E.build({goal:'test',format:'Custom',customFormat:'Exactly five bullets'}).prompt.includes('Exactly five bullets')));
+test('examples opt-in',()=>{assert(!E.build({goal:'test',examples:'SAMPLE'}).prompt.includes('SAMPLE'));assert(E.build({goal:'test',examples:'SAMPLE',examplesOn:true}).prompt.includes('SAMPLE'));});
+test('questions-first',()=>assert(E.build({goal:'test',clarify:'first'}).prompt.includes('Wait for my response')));
+test('explicit assumptions',()=>assert(E.build({goal:'test',clarify:'assume'}).prompt.includes('Proceed without follow-up')));
+test('coverage checks are booleans',()=>{const c=E.coverage({goal:'test'});assert.equal(c.length,8);assert(c.every(x=>typeof x.met==='boolean'));});
+test('full preset coverage',()=>assert.equal(E.coverage(E.LIBRARY[0]).filter(x=>x.met).length,8));
+test('custom format needs detail',()=>assert.equal(E.coverage({format:'Custom'}).find(x=>x.label==='Output requirements').met,false));
+test('normalization handles unknown enums',()=>{const d=E.normalize({type:'unknown',structure:'bad',clarify:'bad',grounding:'false'});assert.equal(d.type,'custom');assert.equal(d.structure,'markdown');assert.equal(d.clarify,'essential');assert.equal(d.grounding,true);});
+test('concise depth',()=>assert(E.build({goal:'test',depth:'Concise'}).prompt.includes('Be concise.')));
+test('thorough depth',()=>assert(E.build({goal:'test',depth:'Thorough'}).prompt.includes('thorough but relevant')));
+console.log('\n'+passed+' engine checks passed. These are functional checks, not prompt-quality benchmarks.');

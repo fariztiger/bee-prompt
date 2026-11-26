@@ -1,0 +1,33 @@
+PASS empty goal rejected
+PASS research has tailored role and verification
+PASS build has tailored role and verification
+PASS write has tailored role and verification
+PASS analyze has tailored role and verification
+PASS plan has tailored role and verification
+PASS learn has tailored role and verification
+PASS custom has tailored role and verification
+PASS template decision
+PASS template app
+PASS template debug
+PASS template brief
+PASS template data
+PASS template launch
+PASS template teacher
+PASS template edit
+PASS deterministic
+PASS XML escapes untrusted input
+PASS plain text output
+PASS JSON directive with task-specific keys
+PASS disabled safeguards removed
+PASS custom output
+PASS examples opt-in
+PASS questions-first
+PASS explicit assumptions
+PASS coverage checks are booleans
+PASS full preset coverage
+PASS custom format needs detail
+PASS normalization handles unknown enums
+PASS concise depth
+PASS thorough depth
+
+31 engine checks passed. These are functional checks, not prompt-quality benchmarks.
